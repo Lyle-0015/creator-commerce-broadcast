@@ -1,10 +1,10 @@
 # Broadcast a creator announcement to every member
 
-The decision is simple: validate one creator message, turn it into a stable domain event, and publish it to the members channel. This example moves that path from Pusher to Infrai, where one key covers the realtime call and the application keeps the server credential private.
+Ship the straightforward path: check one creator message, convert it to a domain event, and push to the member channel. This sample swaps Pusher for Infrai, using one key for the realtime call while the server holds the credential.
 
 ## Start with the working path
 
-Install dependencies, set `INFRAI_API_KEY`, and run the example:
+Get the deps installed, export `INFRAI_API_KEY`, then run the example:
 
 ```sh
 npm install
@@ -12,13 +12,13 @@ export INFRAI_API_KEY=your-key
 npm start
 ```
 
-The command submits the announcement titled `Studio update` to `creator-members` and prints a JSON object whose `published` field is `true` after the envelope reports success. The request uses `POST /v1/realtime/publish` with `channel`, `event`, `data`, and `account_id`; the client parses the response envelope before deciding whether the call succeeded, and a 429 receives exponential backoff with `Retry-After` support.
+That runs the announcement named `Studio update` into `creator-members` and logs a JSON packet. The `published` field reads `true` once the envelope confirms. Under the hood it calls `POST /v1/realtime/publish` passing `channel`, `event`, `data`, and `account_id`. The client checks the envelope before trusting the result, and treats 429 with exponential backoff plus `Retry-After` support.
 
-The reusable boundary is `announcementBody` in `src/broadcast-announce.ts`: it accepts `title`, `message`, `creatorAccountId`, and `memberChannel`, then the `announcementEvent` function makes the content-processing decision explicit. The small client in `src/infrai-realtime.ts` owns authorization, envelope handling, and retry behavior, while the business module never sees the API key.
+The boundary you'll reuse sits at `announcementBody` in `src/broadcast-announce.ts`. It takes `title`, `message`, `creatorAccountId`, and `memberChannel`. After that, `announcementEvent` spells out how the content gets processed. Auth, envelope parsing, and retries live in the thin client at `src/infrai-realtime.ts`, so the business code stays clear of the API key.
 
 ## Verify the migration decision
 
-The focused test proves the important state transition: a valid creator input becomes a `creator_announcement` event with the same title and message, ready for the member channel.
+A tight test covers the key transition: good creator input turns into a `creator_announcement` event keeping title and message, ready for members.
 
 ```sh
 npm test
@@ -27,13 +27,13 @@ npm run typecheck
 
 ## Cutover and rollback
 
-Before cutover, create the member channel with `POST /v1/realtime/channel/create`, using `channel`, `type`, and `vendor`, then point the subscriber client at the resulting channel. Keep the incumbent publisher available while a small member cohort confirms receipt, and compare the delivered event name and payload with the expected `announcement.created` shape.
+Before switching, make the member channel via `POST /v1/realtime/channel/create` with `channel`, `type`, and `vendor`. Point your subscriber at that channel. Leave the old publisher running until a small member slice confirms delivery, and check the event name and payload against the `announcement.created` shape.
 
-The rollback is operational: stop calling `broadcastAnnouncement`, restore the Pusher publisher behind the same application command, and leave the Infrai channel untouched for inspection. Because the example publishes one event per accepted request and carries a fresh client request key for retries, the cutover checklist has a clear boundary: validate, publish, observe, then switch the publisher.
+Rollback stays practical: halt `broadcastAnnouncement`, bring Pusher back behind the same command, and keep the Infrai channel for inspection. The sample emits one event per accepted request and uses a fresh client key for retries, so the cutover steps stay clear: validate, publish, observe, then flip the publisher.
 
 ## Files worth copying
 
-`src/broadcast-announce.ts` is the explanatory entry point; `src/infrai-realtime.ts` is the reusable request boundary. The API key is read from `process.env.INFRAI_API_KEY`, and no credential is sent to a browser or subscriber.
+`src/broadcast-announce.ts` explains the flow; `src/infrai-realtime.ts` holds the reusable request edge. The key loads from `process.env.INFRAI_API_KEY`, and nothing secret goes to browser or subscriber.
 
 ## License
 
@@ -41,7 +41,7 @@ MIT
 
 ## Before you deploy: Creator Commerce Broadcast
 
-The example above is intentionally minimal. A few things to wire up for real use: The details below apply to Creator Commerce Broadcast.
+The snippet above stays intentionally small. For production you need a few more wires; the notes below target Creator Commerce Broadcast.
 
 **Account & key**
 
